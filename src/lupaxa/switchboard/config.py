@@ -413,21 +413,7 @@ class WhenSpec(BaseModel):
     @model_validator(mode="after")
     def _check(self) -> WhenSpec:
         logic = [name for name in ("all", "any", "negated") if name in self.model_fields_set]
-        compare = [
-            name
-            for name in (
-                "equals",
-                "not_equals",
-                "exists",
-                "contains",
-                "starts_with",
-                "ends_with",
-                "greater_than",
-                "less_than",
-                "matches",
-            )
-            if name in self.model_fields_set
-        ]
+        compare = [name for name in ("equals", "not_equals", "exists", "contains", "starts_with", "ends_with", "greater_than", "less_than", "matches") if name in self.model_fields_set]
         if len(logic) + len(compare) != 1:
             raise ValueError("a rule needs exactly one operator")
         if compare and compare[0] != "exists" and not self.field:
@@ -861,12 +847,7 @@ def load_profiles(path: Path) -> dict[str, ProfileSpec]:
     return config.profiles
 
 
-def load_config(
-    path: Path | None = None,
-    *,
-    user_path: Path | None | object = _MISSING,
-    log_level: str | None = None,
-) -> SwitchboardConfig:
+def load_config(path: Path | None = None, *, user_path: Path | None | object = _MISSING, log_level: str | None = None) -> SwitchboardConfig:
     """Load defaults, then the user file, then an explicit file."""
     if user_path is _MISSING:
         resolved_user: Path | None = user_config_path()
@@ -1143,12 +1124,7 @@ def _unique_map(loader: yaml.SafeLoader, node: yaml.MappingNode) -> dict[object,
     for key_node, value_node in node.value:
         key = loader.construct_object(key_node, deep=False)
         if key in mapping:
-            raise yaml.constructor.ConstructorError(
-                None,
-                None,
-                f"found duplicate key {key}",
-                key_node.start_mark,
-            )
+            raise yaml.constructor.ConstructorError(None, None, f"found duplicate key {key}", key_node.start_mark)
         mapping[key] = loader.construct_object(value_node, deep=False)
     return mapping
 

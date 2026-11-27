@@ -57,12 +57,7 @@ def redact_fields(payload: bytes, names: list[str]) -> bytes:
     return _JSON_FIELD.sub(replace, text).encode("utf-8")
 
 
-def run_pipeline(
-    document: Document,
-    steps: list[TransformSpec],
-    *,
-    on_error: str,
-) -> Document | None:
+def run_pipeline(document: Document, steps: list[TransformSpec], *, on_error: str) -> Document | None:
     """Apply each step. drop and skip are handled here. Other policies propagate."""
     for step in steps:
         try:
@@ -195,10 +190,7 @@ def apply_step(step: TransformSpec, document: Document) -> Document:
         document.fields = None
         return document
     if kind == "template":
-        rendered = _TEMPLATE.sub(
-            lambda match: _template_value(document, match.group(1)),
-            step.template,
-        )
+        rendered = _TEMPLATE.sub(lambda match: _template_value(document, match.group(1)), step.template)
         document.text = rendered
         document.data = document.text.encode("utf-8")
         document.fields = None

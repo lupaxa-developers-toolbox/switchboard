@@ -63,12 +63,7 @@ async def _run_gateway(name: str, script: str, helper: str) -> dict[str, str]:
     )
     echo_env = os.environ.copy()
     echo_env["SWITCHBOARD_ECHO_PORT"] = str(echo_port)
-    echo = subprocess.Popen(
-        [sys.executable, str(root / helper)],
-        stdout=subprocess.PIPE,
-        text=True,
-        env=echo_env,
-    )
+    echo = subprocess.Popen([sys.executable, str(root / helper)], stdout=subprocess.PIPE, text=True, env=echo_env)
     assert echo.stdout is not None
     try:
         assert echo.stdout.readline().strip() == "listening"
@@ -114,13 +109,7 @@ async def _python(name: str, script: str, extra_env: dict[str, str] | None = Non
     env["PYTHONPATH"] = str(_ROOT / "src") + os.pathsep + env.get("PYTHONPATH", "")
     if extra_env:
         env.update(extra_env)
-    process = await asyncio.create_subprocess_exec(
-        sys.executable,
-        str(_SAMPLES / name / script),
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-        env=env,
-    )
+    process = await asyncio.create_subprocess_exec(sys.executable, str(_SAMPLES / name / script), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, env=env)
     output, error = await process.communicate()
     if process.returncode != 0:
         detail = error.decode() or output.decode()

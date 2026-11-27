@@ -149,10 +149,7 @@ def test_raw_stream_must_be_paired(tmp_path: Path) -> None:
 
 
 def test_invalid_framing_parameters_are_rejected(tmp_path: Path) -> None:
-    text = _bridge().replace(
-        "type: newline",
-        "type: fixed_length\n        size: 128\n        max_frame_bytes: 16",
-    )
+    text = _bridge().replace("type: newline", "type: fixed_length\n        size: 128\n        max_frame_bytes: 16")
     with pytest.raises(ConfigError, match="max_frame_bytes"):
         load_config(_write(tmp_path, text), user_path=None)
 

@@ -30,15 +30,7 @@ class Message:
     trace_id: str | None = None
 
     @classmethod
-    def create(
-        cls,
-        bridge: str,
-        source: Source,
-        data: bytes,
-        *,
-        session_id: str,
-        trace_id: str | None = None,
-    ) -> Message:
+    def create(cls, bridge: str, source: Source, data: bytes, *, session_id: str, trace_id: str | None = None) -> Message:
         """Build a message. Metadata stays off the wire."""
         return cls(
             id=str(uuid.uuid4()),

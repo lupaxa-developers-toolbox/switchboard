@@ -57,12 +57,7 @@ class Server:
             self._server = await asyncio.start_unix_server(self._client, path)
             os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
             return
-        self._server = await asyncio.start_server(
-            self._client,
-            self.endpoint.host,
-            self.endpoint.port,
-            reuse_address=False,
-        )
+        self._server = await asyncio.start_server(self._client, self.endpoint.host, self.endpoint.port, reuse_address=False)
         names = self._server.sockets
         if names:
             self.endpoint.port = int(names[0].getsockname()[1])
@@ -78,11 +73,7 @@ class Server:
             if path.exists():
                 path.unlink()
 
-    async def _client(
-        self,
-        reader: asyncio.StreamReader,
-        writer: asyncio.StreamWriter,
-    ) -> None:
+    async def _client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
             while True:
                 line = await reader.readline()
@@ -135,19 +126,10 @@ def management_endpoint(config: SwitchboardConfig) -> Endpoint | None:
     if spec.transport == "local":
         path = spec.path or str(_default_socket())
         return Endpoint(transport="local", path=path)
-    return Endpoint(
-        transport="tcp",
-        host=spec.host,
-        port=spec.port,
-        token=spec.token,
-    )
+    return Endpoint(transport="tcp", host=spec.host, port=spec.port, token=spec.token)
 
 
-async def request(
-    endpoint: Endpoint,
-    method: str,
-    params: dict[str, object] | None = None,
-) -> object:
+async def request(endpoint: Endpoint, method: str, params: dict[str, object] | None = None) -> object:
     """Send one management request and return the result."""
     values = dict(params or {})
     if endpoint.transport == "tcp":
@@ -183,13 +165,7 @@ def call(endpoint: Endpoint, method: str, params: dict[str, object] | None = Non
         raise SwitchboardError("Switchboard is not running.") from exc
 
 
-def _reply(
-    identity: object,
-    *,
-    ok: bool,
-    result: object = None,
-    error: str = "",
-) -> dict[str, object]:
+def _reply(identity: object, *, ok: bool, result: object = None, error: str = "") -> dict[str, object]:
     reply_id = identity if isinstance(identity, str) else ""
     payload: dict[str, object] = {"version": 1, "id": reply_id, "ok": ok}
     if ok:
@@ -217,10 +193,7 @@ async def _reachable(endpoint: Endpoint) -> bool:
             opened = asyncio.open_unix_connection(endpoint.path)
             _reader, writer = await asyncio.wait_for(opened, 0.2)
         else:
-            _reader, writer = await asyncio.wait_for(
-                asyncio.open_connection(endpoint.host, endpoint.port),
-                0.2,
-            )
+            _reader, writer = await asyncio.wait_for(asyncio.open_connection(endpoint.host, endpoint.port), 0.2)
     except (ConnectionError, OSError, TimeoutError):
         return False
     writer.close()

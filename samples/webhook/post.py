@@ -9,11 +9,7 @@ URL = os.environ.get("SWITCHBOARD_POST_URL", "http://127.0.0.1:18081/events")
 
 
 def main() -> None:
-    request = urllib.request.Request(
-        URL,
-        data=b'{"event":"ping"}',
-        method="POST",
-    )
+    request = urllib.request.Request(URL, data=b'{"event":"ping"}', method="POST")
     with urllib.request.urlopen(request, timeout=5) as response:
         print(response.status)
 

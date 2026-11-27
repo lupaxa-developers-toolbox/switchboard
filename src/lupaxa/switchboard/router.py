@@ -41,13 +41,7 @@ Send = Callable[[EndpointSpec, bytes, dict[str, str]], Awaitable[DeliveryResult]
 class Lane:
     """One output. Messages leave in admission order."""
 
-    def __init__(
-        self,
-        name: str,
-        endpoint: EndpointSpec,
-        delivery: DeliverySpec,
-        send: Send,
-    ) -> None:
+    def __init__(self, name: str, endpoint: EndpointSpec, delivery: DeliverySpec, send: Send) -> None:
         self.name = name
         self.endpoint = endpoint
         self.delivery = delivery
@@ -58,11 +52,7 @@ class Lane:
         self._bytes = 0
         self._ready = asyncio.Event()
 
-    def admit(
-        self,
-        payload: bytes,
-        headers: dict[str, str],
-    ) -> asyncio.Future[DeliveryResult] | None:
+    def admit(self, payload: bytes, headers: dict[str, str]) -> asyncio.Future[DeliveryResult] | None:
         """Queue a payload. None means the buffer refused it."""
         limit = self.delivery.buffer
         size = len(payload)

@@ -17,7 +17,7 @@ port and copies the reply back.
 ```
 
 ```python
---8<-- "samples/line/send.py"
+--8 < --"samples/line/send.py"
 ```
 
 ```bash
@@ -59,7 +59,7 @@ reply.
 ```
 
 ```python
---8<-- "samples/webhook/post.py"
+--8 < --"samples/webhook/post.py"
 ```
 
 ```bash
@@ -109,7 +109,7 @@ a running gateway. `kind` is one byte, `note` is four characters, and
 ```
 
 ```python
---8<-- "samples/profile/roundtrip.py"
+--8 < --"samples/profile/roundtrip.py"
 ```
 
 ```bash

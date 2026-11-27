@@ -13,9 +13,7 @@ from lupaxa.switchboard.config import FramingSpec
 from lupaxa.switchboard.exceptions import FrameError
 from lupaxa.switchboard.framing import FrameParser
 
-_PAYLOADS = st.binary(max_size=20).filter(
-    lambda value: b"\n" not in value and not value.endswith(b"\r")
-)
+_PAYLOADS = st.binary(max_size=20).filter(lambda value: b"\n" not in value and not value.endswith(b"\r"))
 
 
 def test_newline_splits_a_combined_read_and_a_partial_read() -> None:
@@ -62,13 +60,7 @@ def test_length_prefix_rejects_an_oversized_declaration_without_buffering_it() -
 
 
 def test_length_prefix_round_trip_includes_prefix_and_little_endian() -> None:
-    framing = FramingSpec(
-        type="length_prefix",
-        prefix_bytes=2,
-        endian="little",
-        includes_prefix=True,
-        max_frame_bytes=16,
-    )
+    framing = FramingSpec(type="length_prefix", prefix_bytes=2, endian="little", includes_prefix=True, max_frame_bytes=16)
     parser = FrameParser(framing)
     blob = parser.encode(b"ab") + parser.encode(b"")
     assert parser.feed(blob) == [b"ab", b""]

@@ -17,12 +17,7 @@ from rich.console import Console
 from rich.table import Table
 from typer._click.exceptions import ClickException
 
-from lupaxa.switchboard.config import (
-    default_config_path,
-    endpoint_label,
-    load_config,
-    load_profiles,
-)
+from lupaxa.switchboard.config import default_config_path, endpoint_label, load_config, load_profiles
 from lupaxa.switchboard.exceptions import SwitchboardError, UsageError
 from lupaxa.switchboard.gateway import Gateway
 from lupaxa.switchboard.log import configure_logging
@@ -30,31 +25,11 @@ from lupaxa.switchboard.manage import call, management_endpoint
 from lupaxa.switchboard.profile import decode_profile, encode_profile
 from lupaxa.switchboard.version import __version__
 
-app = typer.Typer(
-    add_completion=False,
-    no_args_is_help=True,
-    help="Connect applications that use different protocols.",
-)
-config_app = typer.Typer(
-    add_completion=False,
-    no_args_is_help=True,
-    help="Inspect configuration.",
-)
-bridge_app = typer.Typer(
-    add_completion=False,
-    no_args_is_help=True,
-    help="Show configured bridges.",
-)
-profile_app = typer.Typer(
-    add_completion=False,
-    no_args_is_help=True,
-    help="Inspect and convert protocol profiles.",
-)
-connections_app = typer.Typer(
-    add_completion=False,
-    no_args_is_help=True,
-    help="Show live connections.",
-)
+app = typer.Typer(add_completion=False, no_args_is_help=True, help="Connect applications that use different protocols.")
+config_app = typer.Typer(add_completion=False, no_args_is_help=True, help="Inspect configuration.")
+bridge_app = typer.Typer(add_completion=False, no_args_is_help=True, help="Show configured bridges.")
+profile_app = typer.Typer(add_completion=False, no_args_is_help=True, help="Inspect and convert protocol profiles.")
+connections_app = typer.Typer(add_completion=False, no_args_is_help=True, help="Show live connections.")
 app.add_typer(config_app, name="config")
 app.add_typer(bridge_app, name="bridge")
 app.add_typer(profile_app, name="profile")
@@ -74,12 +49,7 @@ def _root(
     ctx: typer.Context,
     _version: Annotated[
         bool,
-        typer.Option(
-            "--version",
-            help="Show the package version and exit.",
-            callback=_show_version,
-            is_eager=True,
-        ),
+        typer.Option("--version", help="Show the package version and exit.", callback=_show_version, is_eager=True),
     ] = False,
     config: Annotated[
         Path | None,
@@ -116,9 +86,7 @@ def serve(
     config = _load(ctx, log_level)
     configure_logging(_level(ctx, config.logging.level, log_level), config.logging.format)
     try:
-        asyncio.run(
-            _serve(config, quiet=bool(_obj(ctx).get("quiet")), source=_source(ctx, config_path))
-        )
+        asyncio.run(_serve(config, quiet=bool(_obj(ctx).get("quiet")), source=_source(ctx, config_path)))
     except KeyboardInterrupt:
         return
 
@@ -130,10 +98,7 @@ def version() -> None:
 
 
 @app.command()
-def status(
-    ctx: typer.Context,
-    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def status(ctx: typer.Context, as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """Show gateway status. A running management socket is preferred."""
     config = _load(ctx, None)
     payload = _live(config, "status")
@@ -151,10 +116,7 @@ def status(
 
 
 @config_app.command("validate")
-def config_validate(
-    ctx: typer.Context,
-    path: Annotated[Path | None, typer.Argument(help="Configuration file.")] = None,
-) -> None:
+def config_validate(ctx: typer.Context, path: Annotated[Path | None, typer.Argument(help="Configuration file.")] = None) -> None:
     """Read a configuration file and report whether it is valid."""
     _load(ctx, None, path)
     if not _obj(ctx).get("quiet"):
@@ -163,9 +125,7 @@ def config_validate(
 
 @config_app.command("show")
 def config_show(
-    ctx: typer.Context,
-    path: Annotated[Path | None, typer.Argument(help="Configuration file.")] = None,
-    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
+    ctx: typer.Context, path: Annotated[Path | None, typer.Argument(help="Configuration file.")] = None, as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False
 ) -> None:
     """Print the resolved configuration."""
     config = _load(ctx, None, path)
@@ -187,10 +147,7 @@ def config_path(ctx: typer.Context) -> None:
 
 
 @bridge_app.command("list")
-def bridge_list(
-    ctx: typer.Context,
-    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def bridge_list(ctx: typer.Context, as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """List bridges in the configuration."""
     config = _load(ctx, None)
     rows = [_bridge_row(bridge) for bridge in config.bridges]
@@ -201,11 +158,7 @@ def bridge_list(
 
 
 @bridge_app.command("show")
-def bridge_show(
-    ctx: typer.Context,
-    name: Annotated[str, typer.Argument(help="Bridge name.")],
-    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def bridge_show(ctx: typer.Context, name: Annotated[str, typer.Argument(help="Bridge name.")], as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """Show one configured bridge."""
     config = _load(ctx, None)
     for bridge in config.bridges:
@@ -220,10 +173,7 @@ def bridge_show(
 
 
 @profile_app.command("list")
-def profile_list(
-    ctx: typer.Context,
-    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def profile_list(ctx: typer.Context, as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """List protocol profiles in the configuration."""
     config = _load(ctx, None)
     rows = [_profile_row(name, profile) for name, profile in config.profiles.items()]
@@ -236,21 +186,12 @@ def profile_list(
     table.add_column("Framing")
     table.add_column("Structure")
     for row in rows:
-        table.add_row(
-            str(row["name"]),
-            str(row["transport"]),
-            str(row["framing"]),
-            str(row["structure"]),
-        )
+        table.add_row(str(row["name"]), str(row["transport"]), str(row["framing"]), str(row["structure"]))
     Console().print(table)
 
 
 @profile_app.command("show")
-def profile_show(
-    ctx: typer.Context,
-    name: Annotated[str, typer.Argument(help="Profile name.")],
-    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def profile_show(ctx: typer.Context, name: Annotated[str, typer.Argument(help="Profile name.")], as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """Show one protocol profile."""
     config = _load(ctx, None)
     profile = config.profiles.get(name)
@@ -264,10 +205,7 @@ def profile_show(
 
 
 @profile_app.command("validate")
-def profile_validate(
-    ctx: typer.Context,
-    path: Annotated[Path, typer.Argument(help="Profile or configuration file.")],
-) -> None:
+def profile_validate(ctx: typer.Context, path: Annotated[Path, typer.Argument(help="Profile or configuration file.")]) -> None:
     """Read a profile file and report whether it is valid."""
     load_profiles(path)
     if not _obj(ctx).get("quiet"):
@@ -275,11 +213,7 @@ def profile_validate(
 
 
 @profile_app.command("decode")
-def profile_decode(
-    ctx: typer.Context,
-    name: Annotated[str, typer.Argument(help="Profile name.")],
-    path: Annotated[Path, typer.Argument(help="Payload file.")],
-) -> None:
+def profile_decode(ctx: typer.Context, name: Annotated[str, typer.Argument(help="Profile name.")], path: Annotated[Path, typer.Argument(help="Payload file.")]) -> None:
     """Decode one payload without starting the gateway."""
     profile = _profile(_load(ctx, None), name)
     if not path.is_file():
@@ -288,11 +222,7 @@ def profile_decode(
 
 
 @profile_app.command("encode")
-def profile_encode(
-    ctx: typer.Context,
-    name: Annotated[str, typer.Argument(help="Profile name.")],
-    path: Annotated[Path, typer.Argument(help="JSON message file.")],
-) -> None:
+def profile_encode(ctx: typer.Context, name: Annotated[str, typer.Argument(help="Profile name.")], path: Annotated[Path, typer.Argument(help="JSON message file.")]) -> None:
     """Encode one JSON message without starting the gateway."""
     profile = _profile(_load(ctx, None), name)
     if not path.is_file():
@@ -301,11 +231,7 @@ def profile_encode(
 
 
 @bridge_app.command("start")
-def bridge_start(
-    ctx: typer.Context,
-    name: Annotated[str, typer.Argument(help="Bridge name.")],
-    yes: Annotated[bool, typer.Option("--yes", help="Skip the confirmation prompt.")] = False,
-) -> None:
+def bridge_start(ctx: typer.Context, name: Annotated[str, typer.Argument(help="Bridge name.")], yes: Annotated[bool, typer.Option("--yes", help="Skip the confirmation prompt.")] = False) -> None:
     """Start one bridge on the running gateway."""
     _confirm(yes, f"Start {name}")
     _require(_load(ctx, None), "bridge.start", {"name": name})
@@ -314,11 +240,7 @@ def bridge_start(
 
 
 @bridge_app.command("stop")
-def bridge_stop(
-    ctx: typer.Context,
-    name: Annotated[str, typer.Argument(help="Bridge name.")],
-    yes: Annotated[bool, typer.Option("--yes", help="Skip the confirmation prompt.")] = False,
-) -> None:
+def bridge_stop(ctx: typer.Context, name: Annotated[str, typer.Argument(help="Bridge name.")], yes: Annotated[bool, typer.Option("--yes", help="Skip the confirmation prompt.")] = False) -> None:
     """Stop one bridge. Other bridges keep running."""
     _confirm(yes, f"Stop {name}")
     _require(_load(ctx, None), "bridge.stop", {"name": name})
@@ -327,11 +249,7 @@ def bridge_stop(
 
 
 @bridge_app.command("restart")
-def bridge_restart(
-    ctx: typer.Context,
-    name: Annotated[str, typer.Argument(help="Bridge name.")],
-    yes: Annotated[bool, typer.Option("--yes", help="Skip the confirmation prompt.")] = False,
-) -> None:
+def bridge_restart(ctx: typer.Context, name: Annotated[str, typer.Argument(help="Bridge name.")], yes: Annotated[bool, typer.Option("--yes", help="Skip the confirmation prompt.")] = False) -> None:
     """Restart one bridge from the current configuration."""
     _confirm(yes, f"Restart {name}")
     _require(_load(ctx, None), "bridge.restart", {"name": name})
@@ -340,10 +258,7 @@ def bridge_restart(
 
 
 @connections_app.command("list")
-def connections_list(
-    ctx: typer.Context,
-    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def connections_list(ctx: typer.Context, as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """List connections on the running gateway."""
     payload = _require(_load(ctx, None), "connections.list")
     if as_json:
@@ -358,21 +273,12 @@ def connections_list(
     if isinstance(rows, list):
         for row in rows:
             if isinstance(row, dict):
-                table.add_row(
-                    str(row.get("id")),
-                    str(row.get("bridge")),
-                    str(row.get("state")),
-                    str(row.get("inbound")),
-                )
+                table.add_row(str(row.get("id")), str(row.get("bridge")), str(row.get("state")), str(row.get("inbound")))
     Console().print(table)
 
 
 @connections_app.command("show")
-def connections_show(
-    ctx: typer.Context,
-    identity: Annotated[str, typer.Argument(help="Connection id.")],
-    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def connections_show(ctx: typer.Context, identity: Annotated[str, typer.Argument(help="Connection id.")], as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """Show one live connection."""
     payload = _require(_load(ctx, None), "connections.show", {"id": identity})
     rendered = json.dumps(payload) if as_json else yaml.safe_dump(payload, sort_keys=False)
@@ -380,10 +286,7 @@ def connections_show(
 
 
 @app.command()
-def reload(
-    ctx: typer.Context,
-    yes: Annotated[bool, typer.Option("--yes", help="Skip confirmation.")] = False,
-) -> None:
+def reload(ctx: typer.Context, yes: Annotated[bool, typer.Option("--yes", help="Skip confirmation.")] = False) -> None:
     """Reload the startup configuration. Unchanged bridges stay in place."""
     _confirm(yes, "Reload the configuration")
     payload = _require(_load(ctx, None), "reload")
@@ -391,10 +294,7 @@ def reload(
 
 
 @app.command()
-def metrics(
-    ctx: typer.Context,
-    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def metrics(ctx: typer.Context, as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """Show counters from the running gateway."""
     payload = _require(_load(ctx, None), "metrics")
     rendered = json.dumps(payload) if as_json else yaml.safe_dump(payload, sort_keys=False)
@@ -430,11 +330,7 @@ def trace(
 
 
 @app.command()
-def test(
-    ctx: typer.Context,
-    name: Annotated[str, typer.Argument(help="Bridge name.")],
-    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def test(ctx: typer.Context, name: Annotated[str, typer.Argument(help="Bridge name.")], as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """Check configuration, a local profile round trip, and TCP connectivity."""
     from lupaxa.switchboard.config import BridgeSpec
 
@@ -464,10 +360,7 @@ def test(
 
 
 @app.command()
-def doctor(
-    ctx: typer.Context,
-    as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def doctor(ctx: typer.Context, as_json: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """Report the local setup without changing it."""
     import importlib.util
     import platform
@@ -585,11 +478,7 @@ def _live(config: object, method: str, params: dict[str, object] | None = None) 
         return None
 
 
-def _require(
-    config: object,
-    method: str,
-    params: dict[str, object] | None = None,
-) -> dict[str, object]:
+def _require(config: object, method: str, params: dict[str, object] | None = None) -> dict[str, object]:
     from lupaxa.switchboard.config import SwitchboardConfig
 
     if not isinstance(config, SwitchboardConfig):
@@ -614,10 +503,7 @@ def _confirm(yes: bool, action: str) -> None:
 
 
 def _print_event(event: dict[str, object], *, payloads: bool) -> None:
-    typer.echo(
-        f"{event.get('time')}  {event.get('bridge')}  {event.get('stage')}  "
-        f"{event.get('size')} bytes  {event.get('outcome')}"
-    )
+    typer.echo(f"{event.get('time')}  {event.get('bridge')}  {event.get('stage')}  {event.get('size')} bytes  {event.get('outcome')}")
     preview = event.get("preview")
     if payloads and isinstance(preview, str) and preview:
         typer.echo(f"  preview {preview}")

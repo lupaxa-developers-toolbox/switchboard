@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import socket
-
 import os
+import socket
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("SWITCHBOARD_ECHO_PORT", "19011"))

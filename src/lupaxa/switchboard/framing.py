@@ -19,12 +19,7 @@ _DROP = object()
 class FrameParser:
     """Extract payloads from a byte stream and encode them again."""
 
-    def __init__(
-        self,
-        framing: FramingSpec,
-        *,
-        on_error: Literal["close", "drop"] = "close",
-    ) -> None:
+    def __init__(self, framing: FramingSpec, *, on_error: Literal["close", "drop"] = "close") -> None:
         self.framing = framing
         self.on_error = on_error
         self.dropped = 0
@@ -97,20 +92,14 @@ class FrameParser:
             return bytes(payload)
         if kind in {"newline", "delimiter"}:
             if self._delimiter in payload:
-                raise FrameError(
-                    "The payload contains the frame delimiter.",
-                    code="MALFORMED_FRAME",
-                )
+                raise FrameError("The payload contains the frame delimiter.", code="MALFORMED_FRAME")
             if self.framing.retain_delimiter:
                 return bytes(payload)
             return bytes(payload) + self._delimiter
         if kind == "fixed_length":
             size = self.framing.size or 0
             if len(payload) != size:
-                raise FrameError(
-                    "The payload is not the configured fixed length.",
-                    code="MALFORMED_FRAME",
-                )
+                raise FrameError("The payload is not the configured fixed length.", code="MALFORMED_FRAME")
             return bytes(payload)
         return _pack_length(self.framing, len(payload)) + bytes(payload)
 
@@ -231,12 +220,7 @@ class FrameParser:
         return self.framing.prefix_bytes + self.framing.max_frame_bytes
 
 
-def frames_in_datagram(
-    payload: bytes,
-    framing: FramingSpec,
-    *,
-    on_error: Literal["close", "drop"] = "close",
-) -> list[bytes]:
+def frames_in_datagram(payload: bytes, framing: FramingSpec, *, on_error: Literal["close", "drop"] = "close") -> list[bytes]:
     """Split one UDP datagram. Bytes do not carry over to the next datagram."""
     parser = FrameParser(framing, on_error=on_error)
     found = parser.feed(payload)

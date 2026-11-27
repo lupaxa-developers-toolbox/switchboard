@@ -117,11 +117,7 @@ bridges:
     session = aiohttp.ClientSession()
     url = f"http://127.0.0.1:{gateway.runtime('hook').input_port}/events"
     try:
-        response = await session.post(
-            url,
-            data=b"hello",
-            headers={"Authorization": "Bearer secret-token", "Content-Type": "text/plain"},
-        )
+        response = await session.post(url, data=b"hello", headers={"Authorization": "Bearer secret-token", "Content-Type": "text/plain"})
         body = await response.read()
         assert response.status == 201
         assert body == b"created"
@@ -308,10 +304,7 @@ bridges:
     await server.wait_closed()
 
 
-async def test_tls_tcp_round_trip_and_unverified_warning(
-    tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
+async def test_tls_tcp_round_trip_and_unverified_warning(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     openssl = shutil.which("openssl")
     if openssl is None:
         pytest.skip("openssl is not available")
@@ -401,10 +394,7 @@ async def _tcp_echo(ssl_context: ssl.SSLContext | None = None) -> tuple[asyncio.
     return await _tcp_server(echo, ssl_context=ssl_context)
 
 
-async def _tcp_server(
-    handler,
-    ssl_context: ssl.SSLContext | None = None,
-) -> tuple[asyncio.Server, int]:
+async def _tcp_server(handler, ssl_context: ssl.SSLContext | None = None) -> tuple[asyncio.Server, int]:
     server = await asyncio.start_server(handler, "127.0.0.1", 0, ssl=ssl_context)
     bound = server.sockets
     if not bound:

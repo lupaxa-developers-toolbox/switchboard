@@ -34,10 +34,7 @@ def test_unknown_fields_and_boundaries_are_rejected(tmp_path: Path) -> None:
     unknown = _document("        - name: extra\n          type: struct\n")
     with pytest.raises(ConfigError, match="unknown field type"):
         load_config(_write(tmp_path / "unknown.yml", unknown), user_path=None)
-    trailing = _document(
-        "        - name: rest\n          type: remaining_bytes\n"
-        "        - name: kind\n          type: uint8\n"
-    )
+    trailing = _document("        - name: rest\n          type: remaining_bytes\n        - name: kind\n          type: uint8\n")
     with pytest.raises(ConfigError, match="ambiguous"):
         load_config(_write(tmp_path / "order.yml", trailing), user_path=None)
     conflict = _document("", framing="type: fixed_length\n      size: 3\n")
@@ -118,10 +115,7 @@ async def test_a_profile_decodes_once_on_the_way_through(tmp_path: Path) -> None
     await gateway.start()
     port = gateway.runtime("line").input_port
     reader, writer = await asyncio.open_connection("127.0.0.1", port)
-    payload = encode_profile(
-        _profile(tmp_path),
-        json.dumps({"kind": 1, "note": "ping", "rest": ""}),
-    )
+    payload = encode_profile(_profile(tmp_path), json.dumps({"kind": 1, "note": "ping", "rest": ""}))
     writer.write(len(payload).to_bytes(2, "big") + payload)
     await writer.drain()
     try:
@@ -197,11 +191,7 @@ def _profile(tmp_path: Path, message_type: bool = False):
 
 def _document(fields: str, *, framing: str = "", port: int = 9000, extra: str = "") -> str:
     frame = framing or "type: length_prefix\n      prefix_bytes: 2\n      endian: big\n"
-    body = fields or (
-        "        - name: kind\n          type: uint8\n"
-        "        - name: note\n          type: string\n          length: 4\n"
-        "        - name: rest\n          type: remaining_bytes\n"
-    )
+    body = fields or ("        - name: kind\n          type: uint8\n        - name: note\n          type: string\n          length: 4\n        - name: rest\n          type: remaining_bytes\n")
     return f"""
 version: 1
 profiles:

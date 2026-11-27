@@ -83,17 +83,11 @@ class Dashboard(App[None]):
         if self.screen_name == "connections":
             payload = await self.client.call("connections.list")
             items = _list(payload, "connections")
-            return [
-                (str(item.get("id")), str(item.get("bridge")), str(item.get("state")))
-                for item in items
-            ]
+            return [(str(item.get("id")), str(item.get("bridge")), str(item.get("state"))) for item in items]
         if self.screen_name == "trace":
             payload = await self.client.call("events")
             items = _list(payload, "events")
-            return [
-                (str(item.get("bridge")), str(item.get("stage")), str(item.get("outcome")))
-                for item in items
-            ]
+            return [(str(item.get("bridge")), str(item.get("stage")), str(item.get("outcome"))) for item in items]
         if self.screen_name == "profiles":
             payload = await self.client.call("profiles")
             items = _list(payload, "profiles")
@@ -102,24 +96,14 @@ class Dashboard(App[None]):
             payload = await self.client.call("events")
             items = _list(payload, "events")
             errors = [item for item in items if item.get("outcome") != "ok"]
-            return [
-                (str(item.get("time")), str(item.get("stage")), str(item.get("detail")))
-                for item in errors
-            ]
+            return [(str(item.get("time")), str(item.get("stage")), str(item.get("detail"))) for item in errors]
         if self.screen_name == "validation":
             payload = await self.client.call("config.validate")
             ok = isinstance(payload, dict) and payload.get("ok") is True
             return [("configuration", "reload source", "pass" if ok else "fail")]
         payload = await self.client.call("status")
         items = _list(payload, "bridges")
-        return [
-            (
-                str(item.get("name")),
-                str(item.get("input")),
-                "running" if item.get("listening") else "stopped",
-            )
-            for item in items
-        ]
+        return [(str(item.get("name")), str(item.get("input")), "running" if item.get("listening") else "stopped") for item in items]
 
     def action_screen(self, name: str) -> None:
         self.screen_name = name

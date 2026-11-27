@@ -71,12 +71,7 @@ async def _token_round_trip(tmp_path: Path, text: str) -> None:
     await gateway.start()
     assert gateway.management is not None
     try:
-        bad = Endpoint(
-            transport="tcp",
-            host="127.0.0.1",
-            port=gateway.management.port,
-            token="not-the-real-token",
-        )
+        bad = Endpoint(transport="tcp", host="127.0.0.1", port=gateway.management.port, token="not-the-real-token")
         with pytest.raises(SwitchboardError):
             await request(bad, "health")
         health = await request(gateway.management, "health")
@@ -108,9 +103,7 @@ async def _reload_and_trace(tmp_path: Path) -> None:
         assert "drop" not in gateway.bridges
         assert isinstance(report, dict)
         changes = report["changes"]
-        kept_change = isinstance(changes, list) and any(
-            isinstance(item, dict) and item.get("action") == "keep" for item in changes
-        )
+        kept_change = isinstance(changes, list) and any(isinstance(item, dict) and item.get("action") == "keep" for item in changes)
         assert kept_change
         writer.close()
         await writer.wait_closed()
@@ -118,18 +111,9 @@ async def _reload_and_trace(tmp_path: Path) -> None:
         await gateway.stop()
 
 
-def _pair(
-    tmp_path: Path,
-    transport: str,
-    socket_path: Path | None = None,
-    *,
-    drop: bool = True,
-) -> str:
+def _pair(tmp_path: Path, transport: str, socket_path: Path | None = None, *, drop: bool = True) -> str:
     token = "0123456789abcdef"
-    if transport == "tcp":
-        management = f"  enabled: true\n  transport: tcp\n  token: {token}\n"
-    else:
-        management = f"  enabled: true\n  path: {socket_path}\n"
+    management = f"  enabled: true\n  transport: tcp\n  token: {token}\n" if transport == "tcp" else f"  enabled: true\n  path: {socket_path}\n"
     bridges = _bridge("keep") + (_bridge("drop") if drop else "")
     return f"version: 1\nmanagement:\n{management}bridges:\n{bridges}"
 

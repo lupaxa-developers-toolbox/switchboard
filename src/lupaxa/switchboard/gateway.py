@@ -25,14 +25,7 @@ from typing import TypeVar, cast
 import aiohttp
 from aiohttp import WSMsgType, web
 
-from lupaxa.switchboard.config import (
-    BridgeSpec,
-    EndpointSpec,
-    FramingSpec,
-    SwitchboardConfig,
-    endpoint_label,
-    is_loopback,
-)
+from lupaxa.switchboard.config import BridgeSpec, EndpointSpec, FramingSpec, SwitchboardConfig, endpoint_label, is_loopback
 from lupaxa.switchboard.exceptions import FrameError, SwitchboardError
 from lupaxa.switchboard.framing import FrameParser, frames_in_datagram
 from lupaxa.switchboard.manage import Endpoint, Server, management_endpoint
@@ -142,9 +135,7 @@ class _QueueProtocol(asyncio.DatagramProtocol):
     """A bounded queue of datagrams. Overflow is counted and discarded."""
 
     def __init__(self, limit: int, on_drop: Callable[[int], None]) -> None:
-        self.queue: asyncio.Queue[tuple[bytes, tuple[str, int]]] = asyncio.Queue(
-            maxsize=max(1, limit)
-        )
+        self.queue: asyncio.Queue[tuple[bytes, tuple[str, int]]] = asyncio.Queue(maxsize=max(1, limit))
         self.transport: asyncio.DatagramTransport | None = None
         self._on_drop = on_drop
 
@@ -195,18 +186,10 @@ class Gateway:
         """Open listeners. A bridge that cannot bind is recorded and skipped."""
         started = 0
         for spec in self.config.enabled_bridges():
-            runtime = BridgeRuntime(
-                spec=spec,
-                input_host=spec.input.host,
-                input_port=_port(spec.input),
-            )
+            runtime = BridgeRuntime(spec=spec, input_host=spec.input.host, input_port=_port(spec.input))
             self.bridges[spec.name] = runtime
             if not is_loopback(spec.input.host):
-                logger.warning(
-                    "bridge %s listens on %s, which is not a loopback address",
-                    spec.name,
-                    spec.input.host,
-                )
+                logger.warning("bridge %s listens on %s, which is not a loopback address", spec.name, spec.input.host)
             try:
                 await self._open(runtime)
             except Exception as exc:
@@ -245,10 +228,7 @@ class Gateway:
         for transport in list(self._transports):
             transport.close()
         if self._tasks:
-            _done, pending = await asyncio.wait(
-                self._tasks,
-                timeout=self.config.server.shutdown_timeout_seconds,
-            )
+            _done, pending = await asyncio.wait(self._tasks, timeout=self.config.server.shutdown_timeout_seconds)
             for task in pending:
                 task.cancel()
             if pending:
@@ -297,19 +277,9 @@ class Gateway:
         if method == "events":
             since = params.get("since", 0)
             bridge = params.get("bridge")
-            return {
-                "events": self._recent(
-                    int(since) if isinstance(since, int) else 0,
-                    bridge if isinstance(bridge, str) else None,
-                )
-            }
+            return {"events": self._recent(int(since) if isinstance(since, int) else 0, bridge if isinstance(bridge, str) else None)}
         if method == "profiles":
-            return {
-                "profiles": [
-                    {"name": name, "transport": profile.transport}
-                    for name, profile in self.config.profiles.items()
-                ]
-            }
+            return {"profiles": [{"name": name, "transport": profile.transport} for name, profile in self.config.profiles.items()]}
         if method == "config.validate":
             return self._validate_source()
         raise SwitchboardError("Unknown management method.")
@@ -321,11 +291,7 @@ class Gateway:
         if runtime is not None and runtime.listening:
             raise SwitchboardError("Bridge is already running.")
         if runtime is None:
-            runtime = BridgeRuntime(
-                spec=spec,
-                input_host=spec.input.host,
-                input_port=_port(spec.input),
-            )
+            runtime = BridgeRuntime(spec=spec, input_host=spec.input.host, input_port=_port(spec.input))
             self.bridges[name] = runtime
         runtime.spec = spec
         try:
@@ -370,9 +336,7 @@ class Gateway:
         current = {name: runtime.spec for name, runtime in self.bridges.items()}
         for name, spec in wanted.items():
             previous = current.get(name)
-            same = previous is not None and previous.model_dump(mode="json") == spec.model_dump(
-                mode="json"
-            )
+            same = previous is not None and previous.model_dump(mode="json") == spec.model_dump(mode="json")
             if same:
                 changes.append({"bridge": name, "action": "keep"})
                 continue
@@ -404,11 +368,7 @@ class Gateway:
     async def _restore(self, name: str, spec: BridgeSpec) -> bool:
         runtime = self.bridges.get(name)
         if runtime is None:
-            runtime = BridgeRuntime(
-                spec=spec,
-                input_host=spec.input.host,
-                input_port=_port(spec.input),
-            )
+            runtime = BridgeRuntime(spec=spec, input_host=spec.input.host, input_port=_port(spec.input))
             self.bridges[name] = runtime
         runtime.spec = spec
         try:
@@ -550,16 +510,7 @@ class Gateway:
         raise SwitchboardError(f"Bridge is not configured: {name}")
 
     def _note(
-        self,
-        runtime: BridgeRuntime,
-        stage: str,
-        *,
-        outcome: str = "ok",
-        session: str | None = None,
-        size: int = 0,
-        detail: str = "",
-        payload: bytes | None = None,
-        duration_ms: float | None = None,
+        self, runtime: BridgeRuntime, stage: str, *, outcome: str = "ok", session: str | None = None, size: int = 0, detail: str = "", payload: bytes | None = None, duration_ms: float | None = None
     ) -> None:
         self._seq += 1
         preview = None
@@ -591,23 +542,14 @@ class Gateway:
         if spec.input.protocol == "tcp":
             tls = spec.input.tls
             ssl_ctx = server_context(tls) if tls is not None and tls.enabled else None
-            server = await asyncio.start_server(
-                lambda reader, writer: self._spawn(self._on_tcp(runtime, reader, writer)),
-                spec.input.host,
-                _port(spec.input),
-                reuse_address=False,
-                ssl=ssl_ctx,
-            )
+            server = await asyncio.start_server(lambda reader, writer: self._spawn(self._on_tcp(runtime, reader, writer)), spec.input.host, _port(spec.input), reuse_address=False, ssl=ssl_ctx)
             runtime.server = server
             host, port = _sockname(server.sockets[0].getsockname() if server.sockets else None)
             runtime.input_host = host
             runtime.input_port = port
             return
         protocol = _QueueProtocol(spec.limits.max_connections, lambda _size: self._drop(runtime))
-        transport, _protocol = await asyncio.get_running_loop().create_datagram_endpoint(
-            lambda: protocol,
-            local_addr=(spec.input.host, _port(spec.input)),
-        )
+        transport, _protocol = await asyncio.get_running_loop().create_datagram_endpoint(lambda: protocol, local_addr=(spec.input.host, _port(spec.input)))
         runtime.udp = transport
         self._transports.add(transport)
         host, port = _sockname(transport.get_extra_info("sockname"))
@@ -615,12 +557,7 @@ class Gateway:
         runtime.input_port = port
         self._spawn(self._udp_ingress(runtime, protocol), runtime)
 
-    async def _on_tcp(
-        self,
-        runtime: BridgeRuntime,
-        reader: asyncio.StreamReader,
-        writer: asyncio.StreamWriter,
-    ) -> None:
+    async def _on_tcp(self, runtime: BridgeRuntime, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         spec = runtime.spec
         _nodelay(writer)
         self._writers.add(writer)
@@ -634,13 +571,7 @@ class Gateway:
         peer = writer.get_extra_info("peername")
         host, port = _sockname(peer)
         session = Session(
-            id=str(uuid.uuid4()),
-            bridge=spec.name,
-            state="connecting",
-            inbound=f"tcp://{host}:{port}",
-            outbound=_outbound_label(spec),
-            opened_at=time.monotonic(),
-            last_activity=time.monotonic(),
+            id=str(uuid.uuid4()), bridge=spec.name, state="connecting", inbound=f"tcp://{host}:{port}", outbound=_outbound_label(spec), opened_at=time.monotonic(), last_activity=time.monotonic()
         )
         runtime.sessions[session.id] = session
         self._note(runtime, "connect", session=session.id, detail=session.inbound)
@@ -691,13 +622,7 @@ class Gateway:
             runtime.writers.discard(writer)
             self._release(runtime)
 
-    async def _tcp_to_tcp(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        reader: asyncio.StreamReader,
-        writer: asyncio.StreamWriter,
-    ) -> None:
+    async def _tcp_to_tcp(self, runtime: BridgeRuntime, session: Session, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         out_reader, out_writer = await self._connect_tcp(runtime)
         session.state = "active"
         try:
@@ -706,96 +631,39 @@ class Gateway:
             _close_writer(out_writer)
             self._writers.discard(out_writer)
 
-    async def _tcp_to_udp(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        reader: asyncio.StreamReader,
-        writer: asyncio.StreamWriter,
-    ) -> None:
+    async def _tcp_to_udp(self, runtime: BridgeRuntime, session: Session, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         spec = runtime.spec
         protocol = _QueueProtocol(4, lambda _size: self._drop(runtime))
         transport, _protocol = await asyncio.wait_for(
-            asyncio.get_running_loop().create_datagram_endpoint(
-                lambda: protocol,
-                remote_addr=(_out(spec).host, _port(_out(spec))),
-            ),
-            spec.limits.connect_timeout_seconds,
+            asyncio.get_running_loop().create_datagram_endpoint(lambda: protocol, remote_addr=(_out(spec).host, _port(_out(spec)))), spec.limits.connect_timeout_seconds
         )
         self._transports.add(transport)
         session.state = "active"
         stop = asyncio.Event()
         tasks = [
             asyncio.create_task(self._tcp_out(runtime, session, reader, transport.sendto, stop)),
-            asyncio.create_task(
-                self._udp_in(runtime, session, protocol, writer, spec.input.framing, stop)
-            ),
+            asyncio.create_task(self._udp_in(runtime, session, protocol, writer, spec.input.framing, stop)),
             asyncio.create_task(self._watch_idle(runtime, session, stop)),
         ]
         try:
-            await self._finish_tasks(
-                tasks,
-                stop,
-                session,
-                half_close=spec.disconnect.on_peer_close == "half_close",
-            )
+            await self._finish_tasks(tasks, stop, session, half_close=spec.disconnect.on_peer_close == "half_close")
         finally:
             transport.close()
             self._transports.discard(transport)
 
     async def _bridge_streams(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        left_reader: asyncio.StreamReader,
-        left_writer: asyncio.StreamWriter,
-        right_reader: asyncio.StreamReader,
-        right_writer: asyncio.StreamWriter,
+        self, runtime: BridgeRuntime, session: Session, left_reader: asyncio.StreamReader, left_writer: asyncio.StreamWriter, right_reader: asyncio.StreamReader, right_writer: asyncio.StreamWriter
     ) -> None:
         spec = runtime.spec
         stop = asyncio.Event()
         tasks = [
-            asyncio.create_task(
-                self._pump(
-                    runtime,
-                    session,
-                    left_reader,
-                    right_writer,
-                    spec.input.framing,
-                    _out(spec).framing,
-                    stop,
-                    inbound=True,
-                )
-            ),
-            asyncio.create_task(
-                self._pump(
-                    runtime,
-                    session,
-                    right_reader,
-                    left_writer,
-                    _out(spec).framing,
-                    spec.input.framing,
-                    stop,
-                    inbound=False,
-                )
-            ),
+            asyncio.create_task(self._pump(runtime, session, left_reader, right_writer, spec.input.framing, _out(spec).framing, stop, inbound=True)),
+            asyncio.create_task(self._pump(runtime, session, right_reader, left_writer, _out(spec).framing, spec.input.framing, stop, inbound=False)),
             asyncio.create_task(self._watch_idle(runtime, session, stop)),
         ]
-        await self._finish_tasks(
-            tasks,
-            stop,
-            session,
-            half_close=spec.disconnect.on_peer_close == "half_close",
-        )
+        await self._finish_tasks(tasks, stop, session, half_close=spec.disconnect.on_peer_close == "half_close")
 
-    async def _finish_tasks(
-        self,
-        tasks: list[asyncio.Task[None]],
-        stop: asyncio.Event,
-        session: Session,
-        *,
-        half_close: bool,
-    ) -> None:
+    async def _finish_tasks(self, tasks: list[asyncio.Task[None]], stop: asyncio.Event, session: Session, *, half_close: bool) -> None:
         data = tasks[:-1]
         idle = tasks[-1]
         error: BaseException | None = None
@@ -863,32 +731,14 @@ class Gateway:
             session.last_activity = time.monotonic()
             _add_bytes(runtime, session, len(chunk), inbound=inbound)
             payloads = parser.feed(chunk) if parser is not None else [chunk]
-            if parser is not None and parser.pending:
-                partial_since = partial_since or time.monotonic()
-            else:
-                partial_since = None
+            partial_since = partial_since or time.monotonic() if parser is not None and parser.pending else None
             source = spec.input if inbound else _out(spec)
             target = _out(spec) if inbound else spec.input
             for payload in payloads:
                 self._note(runtime, "frame", session=session.id, size=len(payload))
-                await self._write_payload(
-                    runtime,
-                    session,
-                    writer,
-                    encoder,
-                    view_payload(source, payload),
-                    target=target,
-                    inbound=inbound,
-                )
+                await self._write_payload(runtime, session, writer, encoder, view_payload(source, payload), target=target, inbound=inbound)
 
-    async def _tcp_out(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        reader: asyncio.StreamReader,
-        send: Callable[[bytes], None],
-        stop: asyncio.Event,
-    ) -> None:
+    async def _tcp_out(self, runtime: BridgeRuntime, session: Session, reader: asyncio.StreamReader, send: Callable[[bytes], None], stop: asyncio.Event) -> None:
         spec = runtime.spec
         framing = spec.input.framing
         parser = FrameParser(framing, on_error=spec.framing_error) if framing is not None else None
@@ -925,15 +775,7 @@ class Gateway:
                 session.messages += 1
                 runtime.messages += 1
 
-    async def _udp_in(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        protocol: _QueueProtocol,
-        writer: asyncio.StreamWriter,
-        encode: FramingSpec | None,
-        stop: asyncio.Event,
-    ) -> None:
+    async def _udp_in(self, runtime: BridgeRuntime, session: Session, protocol: _QueueProtocol, writer: asyncio.StreamWriter, encode: FramingSpec | None, stop: asyncio.Event) -> None:
         encoder = None
         if encode is not None:
             encoder = FrameParser(encode, on_error=runtime.spec.framing_error)
@@ -946,22 +788,9 @@ class Gateway:
             session.last_activity = time.monotonic()
             _add_bytes(runtime, session, len(data), inbound=False)
             viewed = view_payload(_out(runtime.spec), data)
-            await self._write_payload(
-                runtime,
-                session,
-                writer,
-                encoder,
-                viewed,
-                target=runtime.spec.input,
-                inbound=False,
-            )
+            await self._write_payload(runtime, session, writer, encoder, viewed, target=runtime.spec.input, inbound=False)
 
-    async def _watch_idle(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        stop: asyncio.Event,
-    ) -> None:
+    async def _watch_idle(self, runtime: BridgeRuntime, session: Session, stop: asyncio.Event) -> None:
         limit = runtime.spec.limits.idle_timeout_seconds
         while not stop.is_set():
             try:
@@ -1025,50 +854,25 @@ class Gateway:
         spec = runtime.spec
         if _out(spec).protocol == "tcp":
             reader, writer = await self._connect_tcp(runtime)
-            peer = _Peer(
-                addr,
-                send_fn=lambda data: self._tcp_send(runtime, writer, data),
-                close_fn=lambda: self._drop_writer(writer),
-            )
+            peer = _Peer(addr, send_fn=lambda data: self._tcp_send(runtime, writer, data), close_fn=lambda: self._drop_writer(writer))
             self._spawn(self._udp_from_tcp(runtime, reader, addr, peer))
             return peer
         if _out(spec).protocol == "websocket":
             socket_out = await self._connect_ws(runtime)
-            peer = _Peer(
-                addr,
-                send_fn=lambda data: self._forward_ws(runtime, socket_out, data),
-                close_fn=socket_out.close,
-            )
+            peer = _Peer(addr, send_fn=lambda data: self._forward_ws(runtime, socket_out, data), close_fn=socket_out.close)
             self._spawn(self._ws_replies_to_udp(runtime, socket_out, addr, peer))
             return peer
         if _out(spec).protocol == "http":
-            return _Peer(
-                addr,
-                send_fn=lambda data: self._udp_http(runtime, addr, data),
-                close_fn=self._close_idle,
-            )
+            return _Peer(addr, send_fn=lambda data: self._udp_http(runtime, addr, data), close_fn=self._close_idle)
         protocol = _QueueProtocol(4, lambda _size: self._drop(runtime))
         transport, _protocol = await asyncio.wait_for(
-            asyncio.get_running_loop().create_datagram_endpoint(
-                lambda: protocol,
-                remote_addr=(_out(spec).host, _port(_out(spec))),
-            ),
-            spec.limits.connect_timeout_seconds,
+            asyncio.get_running_loop().create_datagram_endpoint(lambda: protocol, remote_addr=(_out(spec).host, _port(_out(spec)))), spec.limits.connect_timeout_seconds
         )
         self._transports.add(transport)
         self._spawn(self._udp_from_udp(runtime, protocol, addr))
-        return _Peer(
-            addr,
-            send_fn=lambda data: self._forward_udp(runtime, transport, data),
-            close_fn=lambda: self._drop_transport(transport),
-        )
+        return _Peer(addr, send_fn=lambda data: self._forward_udp(runtime, transport, data), close_fn=lambda: self._drop_transport(transport))
 
-    async def _tcp_send(
-        self,
-        runtime: BridgeRuntime,
-        writer: asyncio.StreamWriter,
-        data: bytes,
-    ) -> None:
+    async def _tcp_send(self, runtime: BridgeRuntime, writer: asyncio.StreamWriter, data: bytes) -> None:
         framing = _out(runtime.spec).framing
         if framing is None:
             payloads = [data]
@@ -1086,13 +890,7 @@ class Gateway:
             writer.write(wire)
             await asyncio.wait_for(writer.drain(), runtime.spec.limits.write_timeout_seconds)
 
-    async def _udp_from_tcp(
-        self,
-        runtime: BridgeRuntime,
-        reader: asyncio.StreamReader,
-        addr: tuple[str, int],
-        peer: _Peer,
-    ) -> None:
+    async def _udp_from_tcp(self, runtime: BridgeRuntime, reader: asyncio.StreamReader, addr: tuple[str, int], peer: _Peer) -> None:
         framing = _out(runtime.spec).framing
         parser = None
         if framing is not None:
@@ -1114,12 +912,7 @@ class Gateway:
                 transport.sendto(body, addr)
                 _remember(runtime, payload, inbound=False)
 
-    async def _udp_from_udp(
-        self,
-        runtime: BridgeRuntime,
-        protocol: _QueueProtocol,
-        addr: tuple[str, int],
-    ) -> None:
+    async def _udp_from_udp(self, runtime: BridgeRuntime, protocol: _QueueProtocol, addr: tuple[str, int]) -> None:
         transport = runtime.udp
         while not self._stopping and transport is not None:
             try:
@@ -1144,13 +937,7 @@ class Gateway:
             self._spawn(peer.shutdown())
             self._release(runtime)
 
-    def _apply_direction(
-        self,
-        runtime: BridgeRuntime,
-        payload: bytes,
-        *,
-        forward: bool,
-    ) -> bytes | None:
+    def _apply_direction(self, runtime: BridgeRuntime, payload: bytes, *, forward: bool) -> bytes | None:
         """Run the gateway pipeline for one direction. Router mode is unchanged."""
         spec = runtime.spec
         if spec.mode != "gateway":
@@ -1159,11 +946,7 @@ class Gateway:
         if block is None or not block.transforms:
             return payload
         try:
-            transformed = run_pipeline(
-                Document(data=payload),
-                list(block.transforms),
-                on_error=spec.transform_error,
-            )
+            transformed = run_pipeline(Document(data=payload), list(block.transforms), on_error=spec.transform_error)
         except TransformError:
             runtime.failures += 1
             runtime.transform_failures += 1
@@ -1177,12 +960,7 @@ class Gateway:
             return None
         return transformed.data
 
-    async def _forward_ws(
-        self,
-        runtime: BridgeRuntime,
-        socket_out: aiohttp.ClientWebSocketResponse,
-        payload: bytes,
-    ) -> None:
+    async def _forward_ws(self, runtime: BridgeRuntime, socket_out: aiohttp.ClientWebSocketResponse, payload: bytes) -> None:
         prepared = self._apply_direction(runtime, payload, forward=True)
         if prepared is None:
             return
@@ -1191,12 +969,7 @@ class Gateway:
             raise FrameError("The frame exceeds the size limit.", code="FRAME_TOO_LARGE")
         await socket_out.send_bytes(body)
 
-    async def _forward_udp(
-        self,
-        runtime: BridgeRuntime,
-        transport: asyncio.DatagramTransport,
-        payload: bytes,
-    ) -> None:
+    async def _forward_udp(self, runtime: BridgeRuntime, transport: asyncio.DatagramTransport, payload: bytes) -> None:
         prepared = self._apply_direction(runtime, payload, forward=True)
         if prepared is None:
             return
@@ -1208,22 +981,8 @@ class Gateway:
             return
         transport.sendto(body)
 
-    async def _write_payload(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        writer: asyncio.StreamWriter,
-        encoder: FrameParser | None,
-        payload: bytes,
-        *,
-        target: EndpointSpec,
-        inbound: bool,
-    ) -> None:
-        source = Source(
-            protocol=runtime.spec.input.protocol,
-            address=runtime.input_host,
-            port=runtime.input_port,
-        )
+    async def _write_payload(self, runtime: BridgeRuntime, session: Session, writer: asyncio.StreamWriter, encoder: FrameParser | None, payload: bytes, *, target: EndpointSpec, inbound: bool) -> None:
+        source = Source(protocol=runtime.spec.input.protocol, address=runtime.input_host, port=runtime.input_port)
         forward = target is _out(runtime.spec)
         prepared = self._apply_direction(runtime, payload, forward=forward)
         if prepared is None:
@@ -1242,14 +1001,7 @@ class Gateway:
         runtime.messages += 1
         _add_bytes(runtime, session, len(wire), inbound=not inbound)
         elapsed = (time.perf_counter() - started) * 1000
-        self._note(
-            runtime,
-            "send",
-            session=session.id,
-            size=len(wire),
-            duration_ms=round(elapsed, 3),
-            payload=wire,
-        )
+        self._note(runtime, "send", session=session.id, size=len(wire), duration_ms=round(elapsed, 3), payload=wire)
 
     async def _open_site(self, runtime: BridgeRuntime) -> None:
         spec = runtime.spec
@@ -1259,31 +1011,15 @@ class Gateway:
         else:
             app.router.add_route("*", spec.input.path, self._bind_http(runtime))
         timeout = self.config.server.shutdown_timeout_seconds
-        if _RUNNER_TAKES_SHUTDOWN:
-            runner = web.AppRunner(app, shutdown_timeout=timeout)
-        else:
-            runner = web.AppRunner(app)
+        runner = web.AppRunner(app, shutdown_timeout=timeout) if _RUNNER_TAKES_SHUTDOWN else web.AppRunner(app)
         await runner.setup()
         runtime.runner = runner
         tls = spec.input.tls
         ssl_ctx = server_context(tls) if tls is not None and tls.enabled else None
         if _RUNNER_TAKES_SHUTDOWN:
-            site = web.TCPSite(
-                runner,
-                spec.input.host,
-                _port(spec.input),
-                ssl_context=ssl_ctx,
-                reuse_address=False,
-            )
+            site = web.TCPSite(runner, spec.input.host, _port(spec.input), ssl_context=ssl_ctx, reuse_address=False)
         else:
-            site = web.TCPSite(
-                runner,
-                spec.input.host,
-                _port(spec.input),
-                ssl_context=ssl_ctx,
-                reuse_address=False,
-                shutdown_timeout=timeout,
-            )
+            site = web.TCPSite(runner, spec.input.host, _port(spec.input), ssl_context=ssl_ctx, reuse_address=False, shutdown_timeout=timeout)
         await site.start()
         names = runner.addresses
         if not names:
@@ -1304,17 +1040,9 @@ class Gateway:
 
         return handler
 
-    async def _on_websocket(
-        self,
-        runtime: BridgeRuntime,
-        request: web.Request,
-    ) -> web.WebSocketResponse:
+    async def _on_websocket(self, runtime: BridgeRuntime, request: web.Request) -> web.WebSocketResponse:
         spec = runtime.spec
-        socket_in = web.WebSocketResponse(
-            heartbeat=spec.websocket.heartbeat_seconds,
-            max_msg_size=spec.websocket.max_message_bytes,
-            autoping=True,
-        )
+        socket_in = web.WebSocketResponse(heartbeat=spec.websocket.heartbeat_seconds, max_msg_size=spec.websocket.max_message_bytes, autoping=True)
         await socket_in.prepare(request)
         if self._stopping or not self._acquire(runtime):
             runtime.refused += 1
@@ -1413,40 +1141,22 @@ class Gateway:
             return web.Response(status=502)
         return web.Response(status=spec.http.response_status)
 
-    async def _accepted(
-        self,
-        runtime: BridgeRuntime,
-        body: bytes,
-        headers: dict[str, str],
-    ) -> None:
+    async def _accepted(self, runtime: BridgeRuntime, body: bytes, headers: dict[str, str]) -> None:
         try:
             response = await self._deliver(runtime, body, headers)
             if response is not None and response.status >= 400:
                 runtime.failures += 1
-                logger.warning(
-                    "bridge %s output returned status %s",
-                    runtime.spec.name,
-                    response.status,
-                )
+                logger.warning("bridge %s output returned status %s", runtime.spec.name, response.status)
         except (ConnectionError, OSError, TimeoutError, aiohttp.ClientError, FrameError):
             runtime.failures += 1
             logger.warning("bridge %s forwarding failed", runtime.spec.name)
         except Exception as exc:
             runtime.failures += 1
-            logger.warning(
-                "bridge %s forwarding failed: %s",
-                runtime.spec.name,
-                exc.__class__.__name__,
-            )
+            logger.warning("bridge %s forwarding failed: %s", runtime.spec.name, exc.__class__.__name__)
         finally:
             self._release(runtime)
 
-    async def _deliver(
-        self,
-        runtime: BridgeRuntime,
-        body: bytes,
-        headers: dict[str, str],
-    ) -> web.Response | None:
+    async def _deliver(self, runtime: BridgeRuntime, body: bytes, headers: dict[str, str]) -> web.Response | None:
         prepared = self._apply_direction(runtime, body, forward=True)
         if prepared is None:
             return None
@@ -1464,13 +1174,7 @@ class Gateway:
             return None
         raise SwitchboardError("This protocol combination is not available.")
 
-    async def _tcp_to_ws(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        reader: asyncio.StreamReader,
-        writer: asyncio.StreamWriter,
-    ) -> None:
+    async def _tcp_to_ws(self, runtime: BridgeRuntime, session: Session, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         socket_out = await self._connect_ws(runtime)
         session.state = "active"
         stop = asyncio.Event()
@@ -1484,13 +1188,7 @@ class Gateway:
         finally:
             await socket_out.close()
 
-    async def _tcp_to_http(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        reader: asyncio.StreamReader,
-        writer: asyncio.StreamWriter,
-    ) -> None:
+    async def _tcp_to_http(self, runtime: BridgeRuntime, session: Session, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         spec = runtime.spec
         session.state = "active"
         framing = spec.input.framing
@@ -1521,12 +1219,7 @@ class Gateway:
                     continue
                 await self._reply_http(runtime, session, writer, encoder, prepared)
 
-    async def _ws_to_tcp(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        socket_in: web.WebSocketResponse,
-    ) -> None:
+    async def _ws_to_tcp(self, runtime: BridgeRuntime, session: Session, socket_in: web.WebSocketResponse) -> None:
         reader, writer = await self._connect_tcp(runtime)
         session.state = "active"
         stop = asyncio.Event()
@@ -1541,20 +1234,13 @@ class Gateway:
             _close_writer(writer)
             self._writers.discard(writer)
 
-    async def _ws_to_ws(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        socket_in: web.WebSocketResponse,
-    ) -> None:
+    async def _ws_to_ws(self, runtime: BridgeRuntime, session: Session, socket_in: web.WebSocketResponse) -> None:
         socket_out = await self._connect_ws(runtime)
         session.state = "active"
         stop = asyncio.Event()
         tasks = [
             asyncio.create_task(self._copy_ws(runtime, session, socket_in, socket_out, stop, True)),
-            asyncio.create_task(
-                self._copy_ws(runtime, session, socket_out, socket_in, stop, False)
-            ),
+            asyncio.create_task(self._copy_ws(runtime, session, socket_out, socket_in, stop, False)),
             asyncio.create_task(self._watch_idle(runtime, session, stop)),
         ]
         try:
@@ -1562,12 +1248,7 @@ class Gateway:
         finally:
             await socket_out.close()
 
-    async def _ws_to_http(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        socket_in: web.WebSocketResponse,
-    ) -> None:
+    async def _ws_to_http(self, runtime: BridgeRuntime, session: Session, socket_in: web.WebSocketResponse) -> None:
         session.state = "active"
         while not self._stopping:
             payload = await self._ws_receive(runtime, session, socket_in)
@@ -1589,12 +1270,7 @@ class Gateway:
                 await socket_in.send_bytes(wire_payload(runtime.spec.input, returned))
                 _remember(runtime, body, inbound=False)
 
-    async def _ws_to_udp(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        socket_in: web.WebSocketResponse,
-    ) -> None:
+    async def _ws_to_udp(self, runtime: BridgeRuntime, session: Session, socket_in: web.WebSocketResponse) -> None:
         queue = _QueueProtocol(4, lambda _size: self._drop(runtime))
         transport = await self._connect_udp(runtime, queue)
         session.state = "active"
@@ -1610,20 +1286,14 @@ class Gateway:
             transport.close()
             self._transports.discard(transport)
 
-    async def _connect_tcp(
-        self,
-        runtime: BridgeRuntime,
-    ) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
+    async def _connect_tcp(self, runtime: BridgeRuntime) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
         endpoint = _out(runtime.spec)
         self._warn_unverified(runtime, endpoint)
         tls = endpoint.tls
         ssl_ctx = client_context(tls) if tls is not None and tls.enabled else None
 
         async def connect() -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
-            return await asyncio.wait_for(
-                asyncio.open_connection(endpoint.host, _port(endpoint), ssl=ssl_ctx),
-                runtime.spec.limits.connect_timeout_seconds,
-            )
+            return await asyncio.wait_for(asyncio.open_connection(endpoint.host, _port(endpoint), ssl=ssl_ctx), runtime.spec.limits.connect_timeout_seconds)
 
         reader, writer = await self._retry(runtime, connect)
         _nodelay(writer)
@@ -1639,30 +1309,16 @@ class Gateway:
 
         async def connect() -> aiohttp.ClientWebSocketResponse:
             timeout = aiohttp.ClientWSTimeout(ws_close=runtime.spec.limits.connect_timeout_seconds)
-            return await session.ws_connect(
-                url,
-                heartbeat=runtime.spec.websocket.heartbeat_seconds,
-                max_msg_size=runtime.spec.websocket.max_message_bytes,
-                ssl=ssl_arg,
-                timeout=timeout,
-            )
+            return await session.ws_connect(url, heartbeat=runtime.spec.websocket.heartbeat_seconds, max_msg_size=runtime.spec.websocket.max_message_bytes, ssl=ssl_arg, timeout=timeout)
 
         return await self._retry(runtime, connect)
 
-    async def _connect_udp(
-        self,
-        runtime: BridgeRuntime,
-        protocol: _QueueProtocol,
-    ) -> asyncio.DatagramTransport:
+    async def _connect_udp(self, runtime: BridgeRuntime, protocol: _QueueProtocol) -> asyncio.DatagramTransport:
         endpoint = _out(runtime.spec)
 
         async def connect() -> asyncio.DatagramTransport:
             transport, _protocol = await asyncio.wait_for(
-                asyncio.get_running_loop().create_datagram_endpoint(
-                    lambda: protocol,
-                    remote_addr=(endpoint.host, _port(endpoint)),
-                ),
-                runtime.spec.limits.connect_timeout_seconds,
+                asyncio.get_running_loop().create_datagram_endpoint(lambda: protocol, remote_addr=(endpoint.host, _port(endpoint))), runtime.spec.limits.connect_timeout_seconds
             )
             opened = _as_datagram(transport)
             if opened is None:
@@ -1685,21 +1341,14 @@ class Gateway:
                 attempt += 1
                 if not policy.enabled or attempt > policy.max_attempts:
                     raise
-                logger.warning(
-                    "bridge %s outbound connect failed, attempt %s",
-                    runtime.spec.name,
-                    attempt,
-                )
+                logger.warning("bridge %s outbound connect failed, attempt %s", runtime.spec.name, attempt)
                 await asyncio.sleep(delay)
                 if policy.policy == "exponential":
                     delay = min(policy.max_delay_seconds, delay * 2)
 
     async def _client(self, runtime: BridgeRuntime) -> aiohttp.ClientSession:
         if runtime.client is None or runtime.client.closed:
-            timeout = aiohttp.ClientTimeout(
-                total=runtime.spec.http.timeout_seconds,
-                connect=runtime.spec.limits.connect_timeout_seconds,
-            )
+            timeout = aiohttp.ClientTimeout(total=runtime.spec.http.timeout_seconds, connect=runtime.spec.limits.connect_timeout_seconds)
             runtime.client = aiohttp.ClientSession(timeout=timeout)
         return runtime.client
 
@@ -1712,39 +1361,18 @@ class Gateway:
         self._unverified.add(runtime.spec.name)
         logger.warning("bridge %s disables TLS certificate verification", runtime.spec.name)
 
-    async def _http_exchange(
-        self,
-        runtime: BridgeRuntime,
-        payload: bytes,
-        headers: dict[str, str],
-        target: EndpointSpec | None = None,
-    ) -> tuple[int, bytes, dict[str, str]]:
+    async def _http_exchange(self, runtime: BridgeRuntime, payload: bytes, headers: dict[str, str], target: EndpointSpec | None = None) -> tuple[int, bytes, dict[str, str]]:
         endpoint = target if target is not None else _out(runtime.spec)
         self._warn_unverified(runtime, endpoint)
         session = await self._client(runtime)
         url = endpoint.url or endpoint_label(endpoint)
-        timeout = aiohttp.ClientTimeout(
-            total=runtime.spec.http.timeout_seconds,
-            connect=runtime.spec.limits.connect_timeout_seconds,
-        )
-        async with session.request(
-            endpoint.method,
-            url,
-            data=wire_payload(endpoint, payload),
-            headers=headers,
-            ssl=_ssl_arg(endpoint),
-            timeout=timeout,
-        ) as response:
+        timeout = aiohttp.ClientTimeout(total=runtime.spec.http.timeout_seconds, connect=runtime.spec.limits.connect_timeout_seconds)
+        async with session.request(endpoint.method, url, data=wire_payload(endpoint, payload), headers=headers, ssl=_ssl_arg(endpoint), timeout=timeout) as response:
             body = await response.read()
             copied = _select_headers(response.headers, runtime.spec.http.forward_headers)
             return response.status, view_payload(endpoint, body), copied
 
-    async def _http_response(
-        self,
-        runtime: BridgeRuntime,
-        payload: bytes,
-        headers: dict[str, str],
-    ) -> web.Response:
+    async def _http_response(self, runtime: BridgeRuntime, payload: bytes, headers: dict[str, str]) -> web.Response:
         status, body, copied = await self._http_exchange(runtime, payload, headers)
         returned = self._apply_direction(runtime, body, forward=False)
         if returned is None:
@@ -1796,37 +1424,17 @@ class Gateway:
         finally:
             await socket_out.close()
 
-    async def _reply_http(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        writer: asyncio.StreamWriter,
-        encoder: FrameParser | None,
-        payload: bytes,
-    ) -> None:
+    async def _reply_http(self, runtime: BridgeRuntime, session: Session, writer: asyncio.StreamWriter, encoder: FrameParser | None, payload: bytes) -> None:
         status, body, _headers = await self._http_exchange(runtime, payload, {})
         if status >= 400:
             runtime.failures += 1
             logger.warning("bridge %s output returned status %s", runtime.spec.name, status)
             return
         if body:
-            await self._write_payload(
-                runtime,
-                session,
-                writer,
-                encoder,
-                body,
-                target=runtime.spec.input,
-                inbound=False,
-            )
+            await self._write_payload(runtime, session, writer, encoder, body, target=runtime.spec.input, inbound=False)
 
     async def _tcp_frames_to_ws(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        reader: asyncio.StreamReader,
-        socket_out: web.WebSocketResponse | aiohttp.ClientWebSocketResponse,
-        stop: asyncio.Event,
+        self, runtime: BridgeRuntime, session: Session, reader: asyncio.StreamReader, socket_out: web.WebSocketResponse | aiohttp.ClientWebSocketResponse, stop: asyncio.Event
     ) -> None:
         spec = runtime.spec
         framing = spec.input.framing if spec.input.protocol == "tcp" else _out(spec).framing
@@ -1869,12 +1477,7 @@ class Gateway:
                 runtime.messages += 1
 
     async def _ws_frames_to_tcp(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        socket_in: web.WebSocketResponse | aiohttp.ClientWebSocketResponse,
-        writer: asyncio.StreamWriter,
-        stop: asyncio.Event,
+        self, runtime: BridgeRuntime, session: Session, socket_in: web.WebSocketResponse | aiohttp.ClientWebSocketResponse, writer: asyncio.StreamWriter, stop: asyncio.Event
     ) -> None:
         framing = runtime.spec.input.framing
         encoder = FrameParser(framing, on_error=runtime.spec.framing_error) if framing else None
@@ -1886,24 +1489,9 @@ class Gateway:
             session.last_activity = time.monotonic()
             _add_bytes(runtime, session, len(payload), inbound=True)
             viewed = view_payload(_out(runtime.spec), payload)
-            await self._write_payload(
-                runtime,
-                session,
-                writer,
-                encoder,
-                viewed,
-                target=runtime.spec.input,
-                inbound=True,
-            )
+            await self._write_payload(runtime, session, writer, encoder, viewed, target=runtime.spec.input, inbound=True)
 
-    async def _ws_frames_out(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        socket_in: web.WebSocketResponse,
-        writer: asyncio.StreamWriter,
-        stop: asyncio.Event,
-    ) -> None:
+    async def _ws_frames_out(self, runtime: BridgeRuntime, session: Session, socket_in: web.WebSocketResponse, writer: asyncio.StreamWriter, stop: asyncio.Event) -> None:
         framing = _out(runtime.spec).framing
         encoder = FrameParser(framing, on_error=runtime.spec.framing_error) if framing else None
         while not stop.is_set():
@@ -1914,15 +1502,7 @@ class Gateway:
             session.last_activity = time.monotonic()
             _add_bytes(runtime, session, len(payload), inbound=True)
             viewed = view_payload(runtime.spec.input, payload)
-            await self._write_payload(
-                runtime,
-                session,
-                writer,
-                encoder,
-                viewed,
-                target=_out(runtime.spec),
-                inbound=True,
-            )
+            await self._write_payload(runtime, session, writer, encoder, viewed, target=_out(runtime.spec), inbound=True)
 
     async def _copy_ws(
         self,
@@ -1949,14 +1529,7 @@ class Gateway:
             await target.send_bytes(wire_payload(destination, prepared))
             _remember(runtime, payload, inbound=not inbound)
 
-    async def _ws_to_udp_out(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        socket_in: web.WebSocketResponse,
-        transport: asyncio.DatagramTransport,
-        stop: asyncio.Event,
-    ) -> None:
+    async def _ws_to_udp_out(self, runtime: BridgeRuntime, session: Session, socket_in: web.WebSocketResponse, transport: asyncio.DatagramTransport, stop: asyncio.Event) -> None:
         spec = runtime.spec
         while not stop.is_set():
             payload = await self._ws_receive(runtime, session, socket_in)
@@ -1977,14 +1550,7 @@ class Gateway:
             session.last_activity = time.monotonic()
             _add_bytes(runtime, session, len(payload), inbound=True)
 
-    async def _udp_to_ws(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        protocol: _QueueProtocol,
-        socket_out: web.WebSocketResponse | aiohttp.ClientWebSocketResponse,
-        stop: asyncio.Event,
-    ) -> None:
+    async def _udp_to_ws(self, runtime: BridgeRuntime, session: Session, protocol: _QueueProtocol, socket_out: web.WebSocketResponse | aiohttp.ClientWebSocketResponse, stop: asyncio.Event) -> None:
         while not stop.is_set():
             try:
                 data, _peer = await asyncio.wait_for(protocol.queue.get(), 0.05)
@@ -2000,12 +1566,7 @@ class Gateway:
             await socket_out.send_bytes(data)
             _add_bytes(runtime, session, len(data), inbound=False)
 
-    async def _ws_receive(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        socket_in: web.WebSocketResponse | aiohttp.ClientWebSocketResponse,
-    ) -> bytes | None:
+    async def _ws_receive(self, runtime: BridgeRuntime, session: Session, socket_in: web.WebSocketResponse | aiohttp.ClientWebSocketResponse) -> bytes | None:
         while True:
             _raise_if_due(runtime.spec, session, None, None)
             timeout = _wait_budget(runtime.spec, session, None, None)
@@ -2023,13 +1584,7 @@ class Gateway:
                 raise FrameError("The frame exceeds the size limit.", code="FRAME_TOO_LARGE")
             return payload
 
-    async def _ws_replies_to_udp(
-        self,
-        runtime: BridgeRuntime,
-        socket_out: aiohttp.ClientWebSocketResponse,
-        addr: tuple[str, int],
-        peer: _Peer,
-    ) -> None:
+    async def _ws_replies_to_udp(self, runtime: BridgeRuntime, socket_out: aiohttp.ClientWebSocketResponse, addr: tuple[str, int], peer: _Peer) -> None:
         transport = runtime.udp
         while not self._stopping and transport is not None:
             message = await socket_out.receive()
@@ -2047,12 +1602,7 @@ class Gateway:
             transport.sendto(body, addr)
             _remember(runtime, payload, inbound=False)
 
-    async def _udp_http(
-        self,
-        runtime: BridgeRuntime,
-        addr: tuple[str, int],
-        payload: bytes,
-    ) -> None:
+    async def _udp_http(self, runtime: BridgeRuntime, addr: tuple[str, int], payload: bytes) -> None:
         prepared = self._apply_direction(runtime, payload, forward=True)
         if prepared is None:
             return
@@ -2076,22 +1626,12 @@ class Gateway:
             self._spawn(lane.run(lambda: self._stopping), runtime)
 
     def _make_send(self, runtime: BridgeRuntime):
-        async def send(
-            endpoint: EndpointSpec,
-            payload: bytes,
-            headers: dict[str, str],
-        ) -> DeliveryResult:
+        async def send(endpoint: EndpointSpec, payload: bytes, headers: dict[str, str]) -> DeliveryResult:
             return await self._send_routed(runtime, endpoint, payload, headers)
 
         return send
 
-    async def _route_http(
-        self,
-        runtime: BridgeRuntime,
-        body: bytes,
-        headers: dict[str, str],
-        hops: int,
-    ) -> web.StreamResponse:
+    async def _route_http(self, runtime: BridgeRuntime, body: bytes, headers: dict[str, str], hops: int) -> web.StreamResponse:
         spec = runtime.spec
         wait = spec.http.response != "accepted"
         status, results = await self._route_bytes(runtime, body, headers, hops, wait=wait)
@@ -2111,12 +1651,7 @@ class Gateway:
             return web.Response(status=502)
         return web.Response(status=spec.http.response_status)
 
-    async def _route_frames(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        reader: asyncio.StreamReader,
-    ) -> None:
+    async def _route_frames(self, runtime: BridgeRuntime, session: Session, reader: asyncio.StreamReader) -> None:
         spec = runtime.spec
         framing = spec.input.framing
         parser = FrameParser(framing, on_error=spec.framing_error) if framing is not None else None
@@ -2144,12 +1679,7 @@ class Gateway:
                 if status == "close":
                     return
 
-    async def _route_socket(
-        self,
-        runtime: BridgeRuntime,
-        session: Session,
-        socket_in: web.WebSocketResponse,
-    ) -> None:
+    async def _route_socket(self, runtime: BridgeRuntime, session: Session, socket_in: web.WebSocketResponse) -> None:
         session.state = "active"
         while not self._stopping:
             payload = await self._ws_receive(runtime, session, socket_in)
@@ -2161,26 +1691,14 @@ class Gateway:
             if status == "close":
                 return
 
-    async def _route_bytes(
-        self,
-        runtime: BridgeRuntime,
-        payload: bytes,
-        headers: dict[str, str],
-        hops: int,
-        *,
-        wait: bool,
-    ) -> tuple[str, list[DeliveryResult]]:
+    async def _route_bytes(self, runtime: BridgeRuntime, payload: bytes, headers: dict[str, str], hops: int, *, wait: bool) -> tuple[str, list[DeliveryResult]]:
         spec = runtime.spec
         if hops >= spec.max_hops:
             runtime.dropped += 1
             return "loop", []
         document = Document(data=payload, metadata={"hops": str(hops)})
         try:
-            transformed = run_pipeline(
-                document,
-                list(spec.transforms),
-                on_error=spec.transform_error,
-            )
+            transformed = run_pipeline(document, list(spec.transforms), on_error=spec.transform_error)
         except TransformError:
             runtime.failures += 1
             runtime.transform_failures += 1
@@ -2219,19 +1737,9 @@ class Gateway:
         runtime.messages += 1
         return "ok", results
 
-    async def _fanout(
-        self,
-        runtime: BridgeRuntime,
-        names: list[str],
-        payload: bytes,
-        headers: dict[str, str],
-        *,
-        wait: bool,
-    ) -> list[DeliveryResult]:
+    async def _fanout(self, runtime: BridgeRuntime, names: list[str], payload: bytes, headers: dict[str, str], *, wait: bool) -> list[DeliveryResult]:
         lanes = [self._lanes[runtime.spec.name][name] for name in names]
-        blocked = runtime.spec.delivery.success == "all" and any(
-            not lane.fits(len(payload)) for lane in lanes
-        )
+        blocked = runtime.spec.delivery.success == "all" and any(not lane.fits(len(payload)) for lane in lanes)
         if blocked:
             runtime.dropped += 1
             return [DeliveryResult(ok=False, status=503)]
@@ -2259,13 +1767,7 @@ class Gateway:
         headers = {"X-Switchboard-Hops": str(hops + 1), "X-Switchboard-Error": "transform"}
         await self._fanout(runtime, [name], payload, headers, wait=True)
 
-    async def _send_routed(
-        self,
-        runtime: BridgeRuntime,
-        endpoint: EndpointSpec,
-        payload: bytes,
-        headers: dict[str, str],
-    ) -> DeliveryResult:
+    async def _send_routed(self, runtime: BridgeRuntime, endpoint: EndpointSpec, payload: bytes, headers: dict[str, str]) -> DeliveryResult:
         if endpoint.protocol == "http":
             return await self._send_http(runtime, endpoint, payload, headers)
         if endpoint.protocol == "tcp":
@@ -2279,13 +1781,7 @@ class Gateway:
             return DeliveryResult(ok=True)
         raise DeliveryError("delivery failed", retry="no")
 
-    async def _send_http(
-        self,
-        runtime: BridgeRuntime,
-        endpoint: EndpointSpec,
-        payload: bytes,
-        headers: dict[str, str],
-    ) -> DeliveryResult:
+    async def _send_http(self, runtime: BridgeRuntime, endpoint: EndpointSpec, payload: bytes, headers: dict[str, str]) -> DeliveryResult:
         try:
             status, body, copied = await self._http_exchange(runtime, payload, headers, endpoint)
         except aiohttp.ClientConnectorError as exc:
@@ -2298,29 +1794,18 @@ class Gateway:
             raise DeliveryError("delivery failed", retry="no")
         return DeliveryResult(ok=True, status=status, body=body, headers=copied)
 
-    async def _send_tcp(
-        self,
-        runtime: BridgeRuntime,
-        endpoint: EndpointSpec,
-        payload: bytes,
-    ) -> None:
+    async def _send_tcp(self, runtime: BridgeRuntime, endpoint: EndpointSpec, payload: bytes) -> None:
         self._warn_unverified(runtime, endpoint)
         tls = endpoint.tls
         ssl_ctx = client_context(tls) if tls is not None and tls.enabled else None
         try:
-            _reader, writer = await asyncio.wait_for(
-                asyncio.open_connection(endpoint.host, _port(endpoint), ssl=ssl_ctx),
-                runtime.spec.limits.connect_timeout_seconds,
-            )
+            _reader, writer = await asyncio.wait_for(asyncio.open_connection(endpoint.host, _port(endpoint), ssl=ssl_ctx), runtime.spec.limits.connect_timeout_seconds)
         except (ConnectionError, OSError, TimeoutError) as exc:
             raise DeliveryError("delivery failed", retry="safe") from exc
         try:
             framing = endpoint.framing
             body = wire_payload(endpoint, payload)
-            if framing is None:
-                wire = body
-            else:
-                wire = FrameParser(framing, on_error=runtime.spec.framing_error).encode(body)
+            wire = body if framing is None else FrameParser(framing, on_error=runtime.spec.framing_error).encode(body)
             writer.write(wire)
             await asyncio.wait_for(writer.drain(), runtime.spec.limits.write_timeout_seconds)
         except FrameError as exc:
@@ -2330,12 +1815,7 @@ class Gateway:
         finally:
             _close_writer(writer)
 
-    async def _send_ws(
-        self,
-        runtime: BridgeRuntime,
-        endpoint: EndpointSpec,
-        payload: bytes,
-    ) -> None:
+    async def _send_ws(self, runtime: BridgeRuntime, endpoint: EndpointSpec, payload: bytes) -> None:
         self._warn_unverified(runtime, endpoint)
         payload = wire_payload(endpoint, payload)
         if len(payload) > runtime.spec.websocket.max_message_bytes:
@@ -2343,12 +1823,7 @@ class Gateway:
         session = await self._client(runtime)
         url = endpoint.url or endpoint_label(endpoint)
         try:
-            socket_out = await session.ws_connect(
-                url,
-                heartbeat=runtime.spec.websocket.heartbeat_seconds,
-                max_msg_size=runtime.spec.websocket.max_message_bytes,
-                ssl=_ssl_arg(endpoint),
-            )
+            socket_out = await session.ws_connect(url, heartbeat=runtime.spec.websocket.heartbeat_seconds, max_msg_size=runtime.spec.websocket.max_message_bytes, ssl=_ssl_arg(endpoint))
         except (ConnectionError, OSError, TimeoutError, aiohttp.ClientError) as exc:
             raise DeliveryError("delivery failed", retry="safe") from exc
         try:
@@ -2358,12 +1833,7 @@ class Gateway:
         finally:
             await socket_out.close()
 
-    async def _send_udp(
-        self,
-        runtime: BridgeRuntime,
-        endpoint: EndpointSpec,
-        payload: bytes,
-    ) -> None:
+    async def _send_udp(self, runtime: BridgeRuntime, endpoint: EndpointSpec, payload: bytes) -> None:
         payload = wire_payload(endpoint, payload)
         if len(payload) > runtime.spec.udp.max_datagram_bytes:
             runtime.dropped += 1
@@ -2371,11 +1841,7 @@ class Gateway:
         loop = asyncio.get_running_loop()
         try:
             transport, _protocol = await asyncio.wait_for(
-                loop.create_datagram_endpoint(
-                    asyncio.DatagramProtocol,
-                    remote_addr=(endpoint.host, _port(endpoint)),
-                ),
-                runtime.spec.limits.connect_timeout_seconds,
+                loop.create_datagram_endpoint(asyncio.DatagramProtocol, remote_addr=(endpoint.host, _port(endpoint))), runtime.spec.limits.connect_timeout_seconds
             )
         except (ConnectionError, OSError, TimeoutError) as exc:
             raise DeliveryError("delivery failed", retry="safe") from exc
@@ -2455,12 +1921,7 @@ def _add_bytes(runtime: BridgeRuntime, session: Session, size: int, *, inbound: 
         runtime.bytes_out += size
 
 
-def _wait_budget(
-    spec: BridgeSpec,
-    session: Session,
-    parser: FrameParser | None,
-    partial_since: float | None,
-) -> float:
+def _wait_budget(spec: BridgeSpec, session: Session, parser: FrameParser | None, partial_since: float | None) -> float:
     now = time.monotonic()
     waits = [spec.limits.idle_timeout_seconds - (now - session.last_activity)]
     if parser is not None and parser.pending and partial_since is not None:
@@ -2470,21 +1931,9 @@ def _wait_budget(
     return max(0.0, min(waits))
 
 
-def _raise_if_due(
-    spec: BridgeSpec,
-    session: Session,
-    parser: FrameParser | None,
-    partial_since: float | None,
-    *,
-    forced: bool = False,
-) -> None:
+def _raise_if_due(spec: BridgeSpec, session: Session, parser: FrameParser | None, partial_since: float | None, *, forced: bool = False) -> None:
     now = time.monotonic()
-    if (
-        parser is not None
-        and parser.pending
-        and partial_since is not None
-        and now - partial_since >= spec.limits.frame_timeout_seconds
-    ):
+    if parser is not None and parser.pending and partial_since is not None and now - partial_since >= spec.limits.frame_timeout_seconds:
         raise FrameError("The frame was not completed in time.", code="FRAME_TIMEOUT")
     if now - session.last_activity >= spec.limits.idle_timeout_seconds:
         raise _Idle()
@@ -2599,15 +2048,7 @@ def _ssl_arg(endpoint: EndpointSpec) -> ssl.SSLContext | bool:
 
 def _new_session(runtime: BridgeRuntime, inbound: str, outbound: str) -> Session:
     now = time.monotonic()
-    return Session(
-        id=str(uuid.uuid4()),
-        bridge=runtime.spec.name,
-        state="connecting",
-        inbound=inbound,
-        outbound=outbound,
-        opened_at=now,
-        last_activity=now,
-    )
+    return Session(id=str(uuid.uuid4()), bridge=runtime.spec.name, state="connecting", inbound=inbound, outbound=outbound, opened_at=now, last_activity=now)
 
 
 def _header_size(headers: Mapping[str, str]) -> int:

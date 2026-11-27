@@ -134,10 +134,7 @@ async def test_udp_datagrams_keep_their_boundaries(tmp_path) -> None:
         def datagram_received(self, data: bytes, addr: tuple[str | int, ...] | None) -> None:
             received.put_nowait(data)
 
-    _transport, _protocol = await asyncio.get_running_loop().create_datagram_endpoint(
-        _Client,
-        local_addr=("127.0.0.1", 0),
-    )
+    _transport, _protocol = await asyncio.get_running_loop().create_datagram_endpoint(_Client, local_addr=("127.0.0.1", 0))
     for payload in (b"one", b"two"):
         _transport.sendto(payload, ("127.0.0.1", gateway.runtime("line").input_port))
     found = {
@@ -216,12 +213,7 @@ async def test_stop_releases_the_listener(tmp_path) -> None:
 
 async def test_idle_timeout_closes_a_quiet_connection(tmp_path) -> None:
     server, upstream = await _tcp_server(_hold)
-    gateway = await _gateway(
-        tmp_path,
-        "tcp",
-        upstream,
-        extra="      idle_timeout_seconds: 0.2\n",
-    )
+    gateway = await _gateway(tmp_path, "tcp", upstream, extra="      idle_timeout_seconds: 0.2\n")
     reader, writer = await asyncio.open_connection("127.0.0.1", gateway.runtime("line").input_port)
     assert await asyncio.wait_for(reader.read(8), 1) == b""
     writer.close()
@@ -230,12 +222,7 @@ async def test_idle_timeout_closes_a_quiet_connection(tmp_path) -> None:
 
 async def test_frame_timeout_closes_a_partial_line(tmp_path) -> None:
     server, upstream = await _tcp_server(_echo)
-    gateway = await _gateway(
-        tmp_path,
-        "tcp",
-        upstream,
-        extra="      idle_timeout_seconds: 5\n      frame_timeout_seconds: 0.2\n",
-    )
+    gateway = await _gateway(tmp_path, "tcp", upstream, extra="      idle_timeout_seconds: 5\n      frame_timeout_seconds: 0.2\n")
     reader, writer = await asyncio.open_connection("127.0.0.1", gateway.runtime("line").input_port)
     writer.write(b"partial")
     await writer.drain()
@@ -318,75 +305,30 @@ async def _udp_echo() -> tuple[asyncio.DatagramTransport, int]:
             if self.transport is not None and addr is not None:
                 self.transport.sendto(data, addr)
 
-    transport, _protocol = await asyncio.get_running_loop().create_datagram_endpoint(
-        _Echo,
-        local_addr=("127.0.0.1", 0),
-    )
+    transport, _protocol = await asyncio.get_running_loop().create_datagram_endpoint(_Echo, local_addr=("127.0.0.1", 0))
     opened = _as_datagram(transport)
     if opened is None:
         raise RuntimeError("expected a datagram transport")
     return opened, int(opened.get_extra_info("sockname")[1])
 
 
-async def _gateway(
-    tmp_path,
-    protocol: str,
-    output: int,
-    *,
-    framing: bool = True,
-    input_protocol: str | None = None,
-    extra: str = "",
-    disconnect: str = "close_both",
-) -> Gateway:
-    text = _document(
-        protocol=protocol,
-        output=output,
-        framing=framing,
-        input_protocol=input_protocol,
-        extra=extra,
-        disconnect=disconnect,
-    )
+async def _gateway(tmp_path, protocol: str, output: int, *, framing: bool = True, input_protocol: str | None = None, extra: str = "", disconnect: str = "close_both") -> Gateway:
+    text = _document(protocol=protocol, output=output, framing=framing, input_protocol=input_protocol, extra=extra, disconnect=disconnect)
     gateway = Gateway(load_config(_write(tmp_path, text), user_path=None))
     await gateway.start()
     return gateway
 
 
 def _document(
-    *,
-    protocol: str,
-    output: int,
-    port: int = 0,
-    name: str = "line",
-    framing: bool = True,
-    input_protocol: str | None = None,
-    extra: str = "",
-    disconnect: str = "close_both",
-    max_frame: int = 65536,
+    *, protocol: str, output: int, port: int = 0, name: str = "line", framing: bool = True, input_protocol: str | None = None, extra: str = "", disconnect: str = "close_both", max_frame: int = 65536
 ) -> str:
     return "version: 1\nbridges:\n" + _bridge_only(
-        protocol=protocol,
-        output=output,
-        port=port,
-        name=name,
-        framing=framing,
-        input_protocol=input_protocol,
-        extra=extra,
-        disconnect=disconnect,
-        max_frame=max_frame,
+        protocol=protocol, output=output, port=port, name=name, framing=framing, input_protocol=input_protocol, extra=extra, disconnect=disconnect, max_frame=max_frame
     )
 
 
 def _bridge_only(
-    *,
-    protocol: str,
-    output: int,
-    port: int,
-    name: str,
-    framing: bool = True,
-    input_protocol: str | None = None,
-    extra: str = "",
-    disconnect: str = "close_both",
-    max_frame: int = 65536,
+    *, protocol: str, output: int, port: int, name: str, framing: bool = True, input_protocol: str | None = None, extra: str = "", disconnect: str = "close_both", max_frame: int = 65536
 ) -> str:
     incoming = input_protocol or protocol
     frame = f"        type: newline\n        max_frame_bytes: {max_frame}\n" if framing else ""
@@ -421,11 +363,7 @@ async def _until(predicate) -> None:
     raise AssertionError("condition was not met")
 
 
-async def _stop(
-    gateway: Gateway,
-    server: asyncio.Server | None = None,
-    *writers: asyncio.StreamWriter,
-) -> None:
+async def _stop(gateway: Gateway, server: asyncio.Server | None = None, *writers: asyncio.StreamWriter) -> None:
     for writer in writers:
         writer.close()
     await gateway.stop()

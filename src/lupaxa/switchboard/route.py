@@ -14,11 +14,7 @@ class _Fields(Protocol):
     metadata: dict[str, str]
 
 
-def select_outputs(
-    bridge: BridgeSpec,
-    routes: list[RouteSpec],
-    document: _Fields,
-) -> list[str] | None:
+def select_outputs(bridge: BridgeSpec, routes: list[RouteSpec], document: _Fields) -> list[str] | None:
     """Return output names, or None when no rule matched.
 
     A router with no rules selects every output.

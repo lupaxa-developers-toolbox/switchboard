@@ -12,13 +12,7 @@ import binascii
 import json
 import struct
 
-from lupaxa.switchboard.config import (
-    EndpointSpec,
-    FieldSpec,
-    ProfileSpec,
-    StructureSpec,
-    field_size,
-)
+from lupaxa.switchboard.config import EndpointSpec, FieldSpec, ProfileSpec, StructureSpec, field_size
 from lupaxa.switchboard.exceptions import ProfileError
 
 _SIGNED = {"int8", "int16", "int32", "int64"}
@@ -53,10 +47,7 @@ def decode_profile(profile: ProfileSpec, payload: bytes) -> str:
             return payload.decode(profile.encoding)
         except UnicodeError as exc:
             raise ProfileError("payload does not match the profile encoding") from exc
-    if profile.framing is not None:
-        limit = profile.framing.max_frame_bytes
-    else:
-        limit = profile.limits.max_frame_bytes
+    limit = profile.framing.max_frame_bytes if profile.framing is not None else profile.limits.max_frame_bytes
     values = decode_structure(profile.structure, payload, max_bytes=limit)
     return json.dumps(values, ensure_ascii=False)
 
@@ -72,12 +63,7 @@ def encode_profile(profile: ProfileSpec, message: str) -> bytes:
     return encode_structure(profile.structure, _object(message.encode("utf-8")))
 
 
-def decode_structure(
-    structure: StructureSpec,
-    payload: bytes,
-    *,
-    max_bytes: int,
-) -> dict[str, object]:
+def decode_structure(structure: StructureSpec, payload: bytes, *, max_bytes: int) -> dict[str, object]:
     """Read a flat structure. The result uses JSON-friendly values."""
     if len(payload) > max_bytes or len(payload) < structure.minimum_size:
         raise ProfileError("frame does not match the structure")
@@ -127,12 +113,7 @@ def _text(message: str) -> str:
     raise ProfileError("text profile requires a JSON string")
 
 
-def _read(
-    structure: StructureSpec,
-    field: FieldSpec,
-    payload: bytes,
-    offset: int,
-) -> tuple[object, int]:
+def _read(structure: StructureSpec, field: FieldSpec, payload: bytes, offset: int) -> tuple[object, int]:
     if field.type == "remaining_bytes":
         return _b64(payload[offset:]), len(payload)
     if field.type == "array":
@@ -197,12 +178,7 @@ def _write(structure: StructureSpec, field: FieldSpec, values: dict[str, object]
 
 def _item(field: FieldSpec) -> FieldSpec:
     length = field.length if field.item in {"bytes", "string"} else None
-    return FieldSpec(
-        name=field.name,
-        type=field.item or "uint8",
-        length=length,
-        encoding=field.encoding,
-    )
+    return FieldSpec(name=field.name, type=field.item or "uint8", length=length, encoding=field.encoding)
 
 
 def _text_value(structure: StructureSpec, field: FieldSpec, chunk: bytes) -> str:
